@@ -69,28 +69,6 @@ const DIVISION_ALIAS_MAP: Array<{ pattern: RegExp; key: string }> = [
   },
 ];
 
-export function localizeDivisionName(
-  division: string,
-  divisionLabels: Record<string, string>,
-): string {
-  const trimmed = division.trim();
-  if (!trimmed) return division;
-  if (divisionLabels[trimmed]) return divisionLabels[trimmed];
-
-  const normalized = trimmed.toLowerCase();
-  for (const [k, v] of Object.entries(divisionLabels)) {
-    if (k.toLowerCase() === normalized) return v;
-  }
-
-  for (const rule of DIVISION_ALIAS_MAP) {
-    if (rule.pattern.test(trimmed) && divisionLabels[rule.key]) {
-      return divisionLabels[rule.key];
-    }
-  }
-
-  return division;
-}
-
 interface BilingualText {
   kn: string;
   hi: string;
