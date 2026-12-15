@@ -58,7 +58,7 @@ const INITIAL_PROFILE: CitizenProfileInput = {
   is_student: '',
   has_disability: '',
 };
-const normalizeDivision = (value?: string | null): string =>
+const normalizedDivision = (value?: string | null): string =>
   (value ?? '').trim().replace(/\s*\/\s*/g, '/');
 export default function App() {
   const [language, setLanguage] = useState<Language>('en');
