@@ -1,0 +1,6 @@
+{
+  "name": "Vidhana Soudha — Karnataka & Central Scheme Finder",
+  "description": "Explore Karnataka State and Central government welfare schemes, run deterministic citizen eligibility checks, and ingest official circulars in English, Kannada, and Hindi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
