@@ -11,8 +11,14 @@ import type {
   SchemeLevel,
 } from '../types/scheme.ts';
 
-function parseOptionalNumber(raw: string): number | null {
-  const trimmed = raw.replace(/,/g, '').trim();
+function toSafeString(val: unknown): string {
+  if (typeof val === 'string') return val;
+  if (val === null || val === undefined) return '';
+  return String(val);
+}
+
+function parseOptionalNumber(raw: unknown): number | null {
+  const trimmed = toSafeString(raw).replace(/,/g, '').trim();
   if (!trimmed) return null;
   const num = Number(trimmed);
   if (!Number.isFinite(num) || num < 0) return null;
@@ -20,19 +26,19 @@ function parseOptionalNumber(raw: string): number | null {
 }
 
 export function normalizeProfile(
-  input: CitizenProfileInput,
+  input: Partial<CitizenProfileInput> | CitizenProfileInput,
 ): NormalizedCitizenProfile {
-  const state = input.state.trim() || null;
-  const age = parseOptionalNumber(input.age);
-  const annual_income = parseOptionalNumber(input.annual_income);
+  const state = toSafeString(input?.state).trim() || null;
+  const age = parseOptionalNumber(input?.age);
+  const annual_income = parseOptionalNumber(input?.annual_income);
   const gender =
-    input.gender === 'female' ||
-    input.gender === 'male' ||
-    input.gender === 'other'
+    input?.gender === 'female' ||
+    input?.gender === 'male' ||
+    input?.gender === 'other'
       ? input.gender
       : null;
-  const occupation = input.occupation.trim().toLowerCase() || null;
-  const land_acres = parseOptionalNumber(input.land_acres);
+  const occupation = toSafeString(input?.occupation).trim().toLowerCase() || null;
+  const land_acres = parseOptionalNumber(input?.land_acres);
   const is_student =
     input.is_student === 'true'
       ? true
@@ -272,10 +278,10 @@ export function formatCriterionValue(value: CriterionValue): string {
 }
 
 export function formatInrAnnualReadout(
-  rawIncome: string,
+  rawIncome: string | null | undefined,
   perYearSuffix = '/ year',
 ): string | null {
-  const cleaned = rawIncome.replace(/,/g, '').trim();
+  const cleaned = toSafeString(rawIncome).replace(/,/g, '').trim();
   if (!cleaned) return null;
   const num = Number(cleaned);
   if (!Number.isFinite(num) || num < 0) return null;
@@ -298,11 +304,11 @@ export const OCCUPATION_PRESET_VALUES = [
 export type OccupationPresetValue = (typeof OCCUPATION_PRESET_VALUES)[number];
 
 export function getOccupationSelectValue(
-  occupation: string,
+  occupation: string | null | undefined,
   isCustomMode: boolean,
 ): '' | OccupationPresetValue | '__other__' {
   if (isCustomMode) return '__other__';
-  const normalized = occupation.trim().toLowerCase();
+  const normalized = toSafeString(occupation).trim().toLowerCase();
   if (!normalized) return '';
   const match = OCCUPATION_PRESET_VALUES.find((v) => v === normalized);
   return match ?? '__other__';
