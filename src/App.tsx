@@ -474,38 +474,51 @@ export default function App() {
   const handleCheckEligibility = async () => {
     setIsEvaluating(true);
     try {
-      const res = await fetch('/api/evaluate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ profile, level: levelFilter }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setEvaluationResults(sortEligibilityResultsByPriority(data.results));
-        setEvaluationSummary(data.summary);
-        if (data.source === 'supabase' || data.source === 'fallback') {
-          setDbSource(data.source);
+      const isLocalDev =
+        typeof window !== 'undefined' &&
+        (window.location.hostname === 'localhost' ||
+          window.location.hostname === '127.0.0.1');
+
+      if (isLocalDev) {
+        try {
+          const res = await fetch('/api/evaluate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ profile, level: levelFilter }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            setEvaluationResults(sortEligibilityResultsByPriority(data.results));
+            setEvaluationSummary(data.summary);
+            if (data.source === 'supabase' || data.source === 'fallback') {
+              setDbSource(data.source);
+            }
+            if (typeof data.supabaseConfigured === 'boolean') {
+              setSupabaseConfigured(data.supabaseConfigured);
+            }
+            if (data.source === 'fallback' && data.message) {
+              setDbMessage(data.message);
+            } else if (data.source === 'supabase') {
+              setDbMessage(null);
+            }
+            return;
+          }
+        } catch (err) {
+          console.warn(
+            '[Vidhana Soudha] Local /api/evaluate unavailable, using client evaluator:',
+            err,
+          );
         }
-        if (typeof data.supabaseConfigured === 'boolean') {
-          setSupabaseConfigured(data.supabaseConfigured);
-        }
-        if (data.source === 'fallback' && data.message) {
-          setDbMessage(data.message);
-          console.error('[Vidhana Soudha] Supabase fallback active:', data.message);
-        } else if (data.source === 'supabase') {
-          setDbMessage(null);
-        }
-        return;
       }
+
+      const local = evaluateAllSchemes(schemes, profile, levelFilter);
+      setEvaluationResults(sortEligibilityResultsByPriority(local.results));
+      setEvaluationSummary(local.summary);
     } catch (err) {
-      console.error('[Vidhana Soudha] /api/evaluate failed:', err);
+      console.error('[Vidhana Soudha] Eligibility evaluation failed:', err);
     } finally {
       setIsEvaluating(false);
     }
-
-    const local = evaluateAllSchemes(schemes, profile, levelFilter);
-    setEvaluationResults(local.results);
-    setEvaluationSummary(local.summary);
   };
 
   const handleResetProfile = () => {
