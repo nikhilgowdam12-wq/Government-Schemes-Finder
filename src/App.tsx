@@ -377,39 +377,49 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/schemes')
-      .then(async (res) => {
-        const data = (await res.json().catch(() => null)) as
-          | (SchemesApiResponse & { error?: string })
-          | null;
-        if (!res.ok) {
-          throw new Error(
-            data?.error || data?.message || `Failed to load schemes (${res.status}).`,
-          );
-        }
-        return data;
-      })
-      .then((data) => {
-        if (!active || !data?.schemes?.length) return;
-        setSchemes(data.schemes);
-        setDbSource(data.source);
-        setSupabaseConfigured(Boolean(data.supabaseConfigured));
-        if (data.source === 'fallback' && data.message) {
-          setDbMessage(data.message);
-          console.error('[Vidhana Soudha] Supabase fallback active:', data.message);
-        } else {
-          setDbMessage(null);
-        }
-      })
-      .catch((err) => {
-        if (!active) return;
-        console.error('[Vidhana Soudha] /api/schemes fetch failed:', err);
+
+    async function loadSchemesFromSupabase() {
+      const { client, configured } = await getBrowserSupabaseClient();
+      if (!active) return;
+
+      setSupabaseConfigured(configured);
+
+      if (!client || !configured) {
+        setSchemes(SEED_SCHEMES);
+        setDbSource('fallback');
+        return;
+      }
+
+      const { data, error } = await client
+        .from('schemes')
+        .select('*');
+
+      if (!active) return;
+
+      if (error) {
+        console.error('[Vidhana Soudha] Supabase schemes query failed:', error.message);
+        setSchemes(SEED_SCHEMES);
+        setDbSource('fallback');
         setDbMessage(t.dbFallbackFetchError);
-      });
+        return;
+      }
+
+      if (Array.isArray(data) && data.length > 0) {
+        setSchemes(data as Scheme[]);
+        setDbSource('supabase');
+        setDbMessage(null);
+      } else {
+        setSchemes(SEED_SCHEMES);
+        setDbSource('fallback');
+      }
+    }
+
+    void loadSchemesFromSupabase();
+
     return () => {
       active = false;
     };
-  }, []);
+  }, [t.dbFallbackFetchError]);
 
   // Restore saved citizen profile & notifications on mount if profileId exists
   useEffect(() => {
