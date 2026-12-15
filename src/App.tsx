@@ -406,10 +406,27 @@ export default function App() {
       }
 
       if (Array.isArray(data) && data.length > 0) {
-        const normalizedSchemes = (data as Scheme[]).map((s) => ({
-          ...s,
-          domain: normalizedDivision(s.domain),
-        }));
+        const normalizedSchemes = (data as Scheme[]).map((s) => {
+          let parsedCriteria: unknown = s.criteria;
+          if (typeof parsedCriteria === 'string') {
+            try {
+              parsedCriteria = JSON.parse(parsedCriteria);
+            } catch {
+              parsedCriteria = [];
+            }
+          }
+          const criteriaArray = Array.isArray(parsedCriteria)
+            ? parsedCriteria
+            : parsedCriteria && typeof parsedCriteria === 'object'
+              ? Object.values(parsedCriteria)
+              : [];
+
+          return {
+            ...s,
+            domain: normalizeDivision(s.domain),
+            criteria: criteriaArray,
+          };
+        });
         setSchemes(normalizedSchemes);
         setDbSource('supabase');
         setDbMessage(null);
