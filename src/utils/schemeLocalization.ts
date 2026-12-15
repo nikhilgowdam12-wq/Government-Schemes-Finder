@@ -28,27 +28,27 @@ export function formatLocaleDate(
   }
 }
 
-export function localizeStateName(state: string, language: Language): string {
-  const trimmed = state.trim();
-  if (!trimmed || language === 'en') return state;
-  if (language === 'kn' && containsKannada(trimmed)) return state;
-  if (language === 'hi' && containsDevanagari(trimmed)) return state;
+export function localizeDivisionName(
+  division: string | null | undefined,
+  divisionLabels: Record<string, string>,
+): string {
+  const safeDivision = typeof division === 'string' ? division : '';
+  const trimmed = safeDivision.trim();
+  if (!trimmed) return safeDivision;
+  if (divisionLabels[trimmed]) return divisionLabels[trimmed];
 
-  const lower = trimmed.toLowerCase();
-  if (lower === 'karnataka') {
-    return language === 'kn' ? 'ಕರ್ನಾಟಕ' : 'कर्नाटक';
+  const normalized = trimmed.toLowerCase();
+  for (const [k, v] of Object.entries(divisionLabels)) {
+    if (k.toLowerCase() === normalized) return v;
   }
-  if (
-    lower === 'all' ||
-    lower === 'all india' ||
-    lower === 'all states' ||
-    lower === 'pan india' ||
-    lower === 'pan-india' ||
-    lower === 'india'
-  ) {
-    return language === 'kn' ? 'ಅಖಿಲ ಭಾರತ' : 'अखिल भारतीय';
+
+  for (const rule of DIVISION_ALIAS_MAP) {
+    if (rule.pattern.test(trimmed) && divisionLabels[rule.key]) {
+      return divisionLabels[rule.key];
+    }
   }
-  return state;
+
+  return safeDivision;
 }
 
 const DIVISION_ALIAS_MAP: Array<{ pattern: RegExp; key: string }> = [
@@ -380,20 +380,21 @@ const DOCUMENT_RULES: Array<{ test: RegExp; labels: BilingualText }> = [
 ];
 
 export function localizeDocumentLabel(
-  rawDoc: string,
+  rawDoc: string | null | undefined,
   language: Language,
 ): string {
-  const trimmed = rawDoc.trim();
-  if (!trimmed || language === 'en') return rawDoc;
-  if (language === 'kn' && containsKannada(trimmed)) return rawDoc;
-  if (language === 'hi' && containsDevanagari(trimmed)) return rawDoc;
+  const safeDoc = typeof rawDoc === 'string' ? rawDoc : '';
+  const trimmed = safeDoc.trim();
+  if (!trimmed || language === 'en') return safeDoc;
+  if (language === 'kn' && containsKannada(trimmed)) return safeDoc;
+  if (language === 'hi' && containsDevanagari(trimmed)) return safeDoc;
 
   for (const rule of DOCUMENT_RULES) {
     if (rule.test.test(trimmed)) {
       return rule.labels[language];
     }
   }
-  return rawDoc;
+  return safeDoc;
 }
 
 const CLAUSE_PHRASE_REPLACEMENTS: Array<{
@@ -494,15 +495,16 @@ const CLAUSE_PHRASE_REPLACEMENTS: Array<{
 ];
 
 export function localizeClauseReference(
-  clauseRef: string,
+  clauseRef: string | null | undefined,
   language: Language,
 ): string {
-  const trimmed = clauseRef.trim();
-  if (!trimmed || language === 'en') return clauseRef;
-  if (language === 'kn' && containsKannada(trimmed)) return clauseRef;
-  if (language === 'hi' && containsDevanagari(trimmed)) return clauseRef;
+  const safeClause = typeof clauseRef === 'string' ? clauseRef : '';
+  const trimmed = safeClause.trim();
+  if (!trimmed || language === 'en') return safeClause;
+  if (language === 'kn' && containsKannada(trimmed)) return safeClause;
+  if (language === 'hi' && containsDevanagari(trimmed)) return safeClause;
 
-  let out = clauseRef;
+  let out = safeClause;
   for (const rep of CLAUSE_PHRASE_REPLACEMENTS) {
     out = out.replace(rep.pattern, language === 'kn' ? rep.kn : rep.hi);
   }
