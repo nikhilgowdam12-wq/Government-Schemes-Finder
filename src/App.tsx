@@ -433,7 +433,7 @@ const safeCriteria = criteriaArray.map((item) => {
 
         return {
           ...s,
-          domain: normalizedDivision(s.domain),
+          domain: normalizeDivision(s.domain),
           criteria: safeCriteria,
         };
         });
