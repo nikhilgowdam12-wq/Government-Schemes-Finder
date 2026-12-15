@@ -27,7 +27,32 @@ export function formatLocaleDate(
     return null;
   }
 }
+export function localizeStateName(
+  state: string | null | undefined,
+  language: Language,
+): string {
+  const safeState = typeof state === 'string' ? state : '';
+  const trimmed = safeState.trim();
+  if (!trimmed || language === 'en') return safeState;
+  if (language === 'kn' && containsKannada(trimmed)) return safeState;
+  if (language === 'hi' && containsDevanagari(trimmed)) return safeState;
 
+  const lower = trimmed.toLowerCase();
+  if (lower === 'karnataka') {
+    return language === 'kn' ? 'ಕರ್ನಾಟಕ' : 'कर्नाटक';
+  }
+  if (
+    lower === 'all' ||
+    lower === 'all india' ||
+    lower === 'all states' ||
+    lower === 'pan india' ||
+    lower === 'pan-india' ||
+    lower === 'india'
+  ) {
+    return language === 'kn' ? 'ಅಖಿಲ ಭಾರತ' : 'अखिल भारतीय';
+  }
+  return safeState;
+}
 export function localizeDivisionName(
   division: string | null | undefined,
   divisionLabels: Record<string, string>,
