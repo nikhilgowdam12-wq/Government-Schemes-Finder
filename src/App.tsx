@@ -420,12 +420,22 @@ export default function App() {
             : parsedCriteria && typeof parsedCriteria === 'object'
               ? Object.values(parsedCriteria)
               : [];
-
+const safeCriteria = criteriaArray.map((item) => {
+          const c = item && typeof item === 'object' ? (item as Record<string, unknown>) : {};
           return {
-            ...s,
-            domain: normalizedDivision(s.domain),
-            criteria: criteriaArray,
+            ...c,
+            field: typeof c.field === 'string' ? c.field : '',
+            label: typeof c.label === 'string' ? c.label : '',
+            operator: typeof c.operator === 'string' ? c.operator : '',
+            value: c.value ?? '',
           };
+        });
+
+        return {
+          ...s,
+          domain: normalizeDivision(s.domain),
+          criteria: safeCriteria,
+        };
         });
         setSchemes(normalizedSchemes);
         setDbSource('supabase');
