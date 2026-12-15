@@ -58,7 +58,8 @@ const INITIAL_PROFILE: CitizenProfileInput = {
   is_student: '',
   has_disability: '',
 };
-
+const normalizeDivision = (value?: string | null): string =>
+  (value ?? '').trim().replace(/\s*\/\s*/g, '/');
 export default function App() {
   const [language, setLanguage] = useState<Language>('en');
   const [schemes, setSchemes] = useState<Scheme[]>(SEED_SCHEMES);
@@ -405,17 +406,14 @@ export default function App() {
       }
 
       if (Array.isArray(data) && data.length > 0) {
-     const normalizedSchemes = (data as Scheme[]).map((s) => ({
-       ...s,
-       domain:
-         typeof s.domain === 'string'
-           ? s.domain.trim().replace(/\s*\/\s*/g, ' / ')
-           : s.domain,
-     }));
-     setSchemes(normalizedSchemes);
-     setDbSource('supabase');
-     setDbMessage(null);
-   } else {
+        const normalizedSchemes = (data as Scheme[]).map((s) => ({
+          ...s,
+          domain: normalizedDivision(s.domain),
+        }));
+        setSchemes(normalizedSchemes);
+        setDbSource('supabase');
+        setDbMessage(null);
+      } else {
         setSchemes(SEED_SCHEMES);
         setDbSource('fallback');
       }
@@ -453,14 +451,18 @@ export default function App() {
   }, [profileId]);
 
   const divisions = useMemo(() => {
-    const standardSet = new Set<string>(STANDARD_DIVISIONS);
+    const normalizedStandard = STANDARD_DIVISIONS.map((d) =>
+      normalizedDivision(d),
+    );
+    const standardSet = new Set<string>(normalizedStandard);
     const extras: string[] = [];
     for (const s of schemes) {
-      if (s.domain && !standardSet.has(s.domain) && !extras.includes(s.domain)) {
-        extras.push(s.domain);
+      const domain = normalizedDivision(s.domain);
+      if (domain && !standardSet.has(domain) && !extras.includes(domain)) {
+        extras.push(domain);
       }
     }
-    return [...STANDARD_DIVISIONS, ...extras];
+    return [...normalizedStandard, ...extras];
   }, [schemes]);
 
   useEffect(() => {
