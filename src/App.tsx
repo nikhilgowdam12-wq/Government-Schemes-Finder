@@ -405,10 +405,17 @@ export default function App() {
       }
 
       if (Array.isArray(data) && data.length > 0) {
-        setSchemes(data as Scheme[]);
-        setDbSource('supabase');
-        setDbMessage(null);
-      } else {
+     const normalizedSchemes = (data as Scheme[]).map((s) => ({
+       ...s,
+       domain:
+         typeof s.domain === 'string'
+           ? s.domain.trim().replace(/\s*\/\s*/g, ' / ')
+           : s.domain,
+     }));
+     setSchemes(normalizedSchemes);
+     setDbSource('supabase');
+     setDbMessage(null);
+   } else {
         setSchemes(SEED_SCHEMES);
         setDbSource('fallback');
       }
