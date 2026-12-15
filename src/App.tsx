@@ -423,7 +423,7 @@ export default function App() {
 
           return {
             ...s,
-            domain: normalizeDivision(s.domain),
+            domain: normalizedDivision(s.domain),
             criteria: criteriaArray,
           };
         });
