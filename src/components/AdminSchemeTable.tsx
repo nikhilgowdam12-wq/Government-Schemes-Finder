@@ -271,39 +271,48 @@ export function AdminSchemeTable({
     }
   };
 
-  const handleDeleteScheme = async (scheme: Scheme) => {
-    setBusyId(scheme.id);
+  const handleDispatchAlerts = async (scheme: Scheme) => {
+    setDispatchingId(scheme.id);
     setTableError(null);
     setTableMessage(null);
     try {
-      const res = await fetch(
-        `/api/schemes/${encodeURIComponent(scheme.id)}`,
+      const { client, configured } = await getBrowserSupabaseClient();
+      if (!client || !configured) {
+        throw new Error('Supabase client is not configured.');
+      }
+
+      const { data, error } = await client.functions.invoke(
+        'dispatch-scheme-alerts',
         {
-          method: 'DELETE',
-          headers: {
-            Authorization: `Bearer ${adminToken}`,
+          body: {
+            schemeId: scheme.id,
+            schemeName: scheme.name,
+            schemeSummary: scheme.summary,
+            schemeDomain: scheme.domain,
+            officialUrl: scheme.official_url,
           },
         },
       );
-      if (res.status === 401) {
-        onUnauthorized();
-        return;
+
+      if (error) {
+        throw new Error(error.message || 'Failed to dispatch alerts.');
       }
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data?.error || 'Failed to delete scheme.');
-      }
-      onSchemesChanged(data.schemes, data.source);
-      setConfirmDeleteId(null);
+
+      const fallbackBanner = `Dispatched ${scheme.name} alerts to matching subscribers.`;
       setTableMessage(
-        `Deleted "${scheme.name}" from ${data.deletedFrom}.${data.warning ? ` ${data.warning}` : ''}`,
+        sanitizeCitizenErrorMessage(data?.statusMessage, fallbackBanner),
       );
     } catch (err) {
-      setTableError(
-        err instanceof Error ? err.message : 'Failed to delete scheme.',
-      );
+      const rawMessage =
+        err instanceof Error ? err.message : 'Failed to dispatch alerts.';
+      const cleanMessage = /json\.parse|unexpected token|failed to fetch|edge function/i.test(
+        rawMessage,
+      )
+        ? 'Alert dispatch service is unavailable right now. Ensure the dispatch-scheme-alerts Edge Function is deployed.'
+        : rawMessage;
+      setTableError(cleanMessage);
     } finally {
-      setBusyId(null);
+      setDispatchingId(null);
     }
   };
 
