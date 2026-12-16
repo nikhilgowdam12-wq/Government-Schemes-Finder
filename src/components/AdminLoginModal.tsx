@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AlertCircle, KeyRound, Loader2, ShieldCheck, X } from 'lucide-react';
 import type { UiDictionary } from '../utils/i18n.ts';
+import { getBrowserSupabaseClient } from '../utils/browserSupabase.ts';
 
 interface AdminLoginModalProps {
   isOpen: boolean;
@@ -26,37 +27,17 @@ export function AdminLoginModal({
 
   useEffect(() => {
     if (!isOpen) return;
-    let active = true;
-    setStatusLoading(true);
+    setStatusLoading(false);
+    setMode('env');
     setError(null);
     setPassword('');
     setConfirmPassword('');
-
-    fetch('/api/admin/status')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!active || !data) return;
-        if (
-          data.mode === 'unclaimed' ||
-          data.mode === 'claimed' ||
-          data.mode === 'env'
-        ) {
-          setMode(data.mode);
-        }
-      })
-      .catch(() => {
-        // Default to login mode if status check fails
-      })
-      .finally(() => {
-        if (active) setStatusLoading(false);
-      });
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => {
-      active = false;
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen, onClose]);
@@ -85,21 +66,33 @@ export function AdminLoginModal({
 
     setSubmitting(true);
     try {
-      const endpoint = isSetup ? '/api/admin/bootstrap' : '/api/admin/login';
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data?.token) {
-        throw new Error(data?.error || t.adminAuthFailedMsg);
+      const { client, configured } = await getBrowserSupabaseClient();
+      if (!client || !configured) {
+        throw new Error(t.adminAuthFailedMsg);
       }
+
+      const { data: isValid, error: rpcError } = await client.rpc(
+        'verify_admin_passcode',
+        { input_password: password },
+      );
+
+      if (rpcError) {
+        throw new Error(t.adminAuthFailedMsg);
+      }
+
+      if (!isValid) {
+        throw new Error(t.adminAuthFailedMsg);
+      }
+
       setPassword('');
       setConfirmPassword('');
-      onAuthenticated(data.token);
+      onAuthenticated('supabase-rpc-verified');
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.adminAuthFailedMsg);
+      const message =
+        err instanceof Error && err.message ? err.message : t.adminAuthFailedMsg;
+      const isParseOrNetworkError =
+        /json\.parse|unexpected token|failed to fetch|networkerror/i.test(message);
+      setError(isParseOrNetworkError ? t.adminAuthFailedMsg : message);
     } finally {
       setSubmitting(false);
     }
