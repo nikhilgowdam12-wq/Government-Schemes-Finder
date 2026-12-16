@@ -23,6 +23,10 @@ import type {
 import { isSafePublicHttpUrl } from '../utils/circularParser.ts';
 import type { UiDictionary } from '../utils/i18n.ts';
 import { sanitizeCitizenErrorMessage } from '../utils/otpValidation.ts';
+import { getBrowserSupabaseClient } from '../utils/browserSupabase.ts';
+import { isSafePublicHttpUrl } from '../utils/circularParser.ts';
+import type { UiDictionary } from '../utils/i18n.ts';
+import { sanitizeCitizenErrorMessage } from '../utils/otpValidation.ts';
 
 interface AdminSchemeTableProps {
   schemes: Scheme[];
