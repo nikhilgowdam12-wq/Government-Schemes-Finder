@@ -24,9 +24,6 @@ import { isSafePublicHttpUrl } from '../utils/circularParser.ts';
 import type { UiDictionary } from '../utils/i18n.ts';
 import { sanitizeCitizenErrorMessage } from '../utils/otpValidation.ts';
 import { getBrowserSupabaseClient } from '../utils/browserSupabase.ts';
-import { isSafePublicHttpUrl } from '../utils/circularParser.ts';
-import type { UiDictionary } from '../utils/i18n.ts';
-import { sanitizeCitizenErrorMessage } from '../utils/otpValidation.ts';
 
 interface AdminSchemeTableProps {
   schemes: Scheme[];
@@ -240,41 +237,7 @@ export function AdminSchemeTable({
       setSavingEdit(false);
     }
   };
-
-  const handleDispatchAlerts = async (scheme: Scheme) => {
-    setDispatchingId(scheme.id);
-    setTableError(null);
-    setTableMessage(null);
-    try {
-      const res = await fetch('/api/notifications/dispatch', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${adminToken}`,
-        },
-        body: JSON.stringify({ schemeId: scheme.id }),
-      });
-      if (res.status === 401) {
-        onUnauthorized();
-        return;
-      }
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data?.error || 'Failed to dispatch alerts.');
-      }
-      const fallbackBanner = `Dispatched ${scheme.name} alerts to matching subscribers.`;
-      setTableMessage(
-        sanitizeCitizenErrorMessage(data?.statusMessage, fallbackBanner),
-      );
-    } catch (err) {
-      setTableError(
-        err instanceof Error ? err.message : 'Failed to dispatch alerts.',
-      );
-    } finally {
-      setDispatchingId(null);
-    }
-  };
-
+  
   const handleDispatchAlerts = async (scheme: Scheme) => {
     setDispatchingId(scheme.id);
     setTableError(null);
